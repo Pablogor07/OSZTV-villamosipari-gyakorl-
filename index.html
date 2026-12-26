@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Villamos feladatlap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: barátságos, iskolai online feladatlap – nyugodt, áttekinthető, biztató
+   IDEA: egy kitölthető feladatlap: fehér feladatkártyák egymás alatt, fent ragadós fejléc időzítővel
+   PICTURE: maga a lap – számozott kártyák pontszámmal, nagy választógombokkal; végén javított lap jeggyel
+   COLOUR and TYPE: halvány szürke papírasztal, fehér kártyák, korallpiros fő szín, zöld jó / piros rossz; Nunito
+   LAYOUT: 760px-es középső oszlop; ragadós felső sáv; telefonon minden egymás alatt */
+:root{color-scheme:light dark;--bg:light-dark(#f1f3f6,#101217);--card:light-dark(#fff,#191c23);--ink:light-dark(#1d2430,#eceff4);--mut:light-dark(#687385,#9aa4b4);--line:light-dark(#e2e6ec,#2b303a);--soft:light-dark(#f6f7f9,#21252e);--pri:light-dark(#e5473d,#ff7a6e);--pri2:light-dark(#fdecea,#3a1d1b);--ok:light-dark(#1f8a4c,#5ad38c);--okbg:light-dark(#e6f6ec,#12301f);--bad:light-dark(#d4313b,#ff6d75);--badbg:light-dark(#fdebec,#3a1519);--warn:light-dark(#b26a00,#ffc15a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 80px}
+.hide{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(20,30,50,.05);padding:clamp(18px,3vw,28px);margin-bottom:16px}
+h1{font-size:clamp(30px,5vw,40px);line-height:1.08;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.lead{color:var(--mut);margin:0 0 4px}
+.cover{border-top:8px solid var(--pri)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:14px;font-weight:700;white-space:nowrap}
+.f{margin-top:18px}.f>label,.f>.l{display:block;font-weight:800;margin-bottom:8px}
+.inp{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
+.seg button[aria-pressed=true]{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.btn{min-height:48px;padding:10px 24px;border-radius:12px;border:0;background:var(--pri);color:#fff;font-weight:800;font-size:16px}
+.btn.sec{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{min-height:40px;padding:6px 16px;font-size:15px}
+.note{font-size:14px;color:var(--mut)}
+.resume{background:var(--pri2);border:1px solid var(--pri);border-radius:14px;padding:12px 14px;margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+/* ragadós fejléc */
+.bar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.bar .in{max-width:760px;margin:0 auto;padding:10px max(4vw,14px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar .t{font-weight:900;flex:1 1 180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t small{display:block;font-weight:600;color:var(--mut);font-size:13px}
+.clock{font-weight:900;font-variant-numeric:tabular-nums;font-size:18px;white-space:nowrap}
+.clock.low{color:var(--bad)}
+.prog{height:5px;background:var(--line)}.prog i{display:block;height:100%;background:var(--pri);transition:width .25s}
+/* feladat */
+.task{scroll-margin-top:90px}
+.th{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
+.num{display:inline-flex;align-items:center;gap:8px;font-weight:900;color:var(--pri)}
+.num b{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:var(--pri);color:#fff}
+.pts{font-weight:800;font-size:14px;color:var(--mut);white-space:nowrap}
+.pts.got{color:var(--ok)}.pts.part{color:var(--warn)}.pts.zero{color:var(--bad)}
+.qq{font-size:clamp(18px,2.4vw,20px);font-weight:800;line-height:1.38;margin:0 0 4px}
+.ins{font-size:14px;color:var(--mut);margin:0 0 14px;font-style:italic}
+.ch{display:grid;gap:8px}
+.op{display:flex;gap:12px;align-items:center;width:100%;text-align:left;min-height:52px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card)}
+.op .mk{flex:none;width:22px;height:22px;border:2px solid var(--mut);border-radius:50%;display:grid;place-items:center}
+.op.sq .mk{border-radius:6px}
+.op.on{border-color:var(--pri);background:var(--pri2)}
+.op.on .mk{border-color:var(--pri);background:var(--pri)}
+.op.on .mk::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.op.sq.on .mk::after{width:10px;height:6px;border-radius:0;background:none;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.op.right{border-color:var(--ok);background:var(--okbg)}
+.op.wrong{border-color:var(--bad);background:var(--badbg)}
+.op.miss{border-color:var(--ok);border-style:dashed}
+.op .tg{margin-left:auto;font-size:13px;font-weight:800;white-space:nowrap}
+.op.right .tg{color:var(--ok)}.op.wrong .tg{color:var(--bad)}.op.miss .tg{color:var(--ok)}
+.op:disabled{cursor:default}
+.tf{display:grid;gap:8px}
+.tfr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px}
+.tfr .bt{display:flex;gap:6px}
+.tfr .bt button{min-height:40px;min-width:68px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:800}
+.tfr .bt button[aria-pressed=true]{border-color:var(--pri);background:var(--pri);color:#fff}
+.tfr.right{border-color:var(--ok);background:var(--okbg)}.tfr.wrong{border-color:var(--bad);background:var(--badbg)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.pr:last-child{border-bottom:0}
+.pr .lf{font-weight:800}
+.pr select{width:100%;min-height:46px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:16px}
+.pr.right select{border-color:var(--ok);background:var(--okbg)}.pr.wrong select{border-color:var(--bad);background:var(--badbg)}
+.ord{display:grid;gap:8px;counter-reset:o}
+.or{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.or .n{font-weight:900;color:var(--pri);text-align:center}
+.or .mv{display:flex;gap:4px}
+.or .mv button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--soft);font-weight:900}
+.or.right{border-color:var(--ok);background:var(--okbg)}.or.wrong{border-color:var(--bad);background:var(--badbg)}
+.nm{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nm input{max-width:220px;font-variant-numeric:tabular-nums}
+.nm .u{font-weight:800}
+.nm.right input{border-color:var(--ok);background:var(--okbg)}.nm.wrong input{border-color:var(--bad);background:var(--badbg)}
+.sol{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--okbg);border-left:5px solid var(--ok)}
+.sol.bad{background:var(--badbg);border-left-color:var(--bad)}
+.sol b{display:block}
+.sol .ex{margin-top:6px}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.src span{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.acts{display:flex;justify-content:flex-end;margin-top:12px}
+.endc{text-align:center}
+.endc p{margin:0 0 14px}
+/* eredmény */
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,32px);align-items:center}
+.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.ring div{width:118px;height:118px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;line-height:1.05}
+.ring strong{font-size:36px;font-weight:900}
+.ring span{font-size:13px;color:var(--mut);font-weight:700}
+.grade{font-size:clamp(28px,4.5vw,38px);font-weight:900;line-height:1.1;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.send{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:18px;padding:14px 16px;border-radius:14px;background:var(--pri2);border:1.5px solid var(--pri)}
+.send .btn{text-decoration:none;display:inline-flex;align-items:center}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.dots a{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:800;text-decoration:none;color:#fff;background:var(--bad)}
+.dots a.ok{background:var(--ok)}.dots a.pt{background:var(--warn)}
+/* párbeszéd */
+.dlg{position:fixed;inset:0;background:rgba(10,14,22,.5);display:grid;place-items:center;padding:16px;z-index:20}
+.dlg .card{max-width:440px;width:100%;margin:0}
+.dlg h2{margin:0 0 8px;font-size:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+footer{font-size:13px;color:var(--mut);margin-top:8px}
+@media(max-width:600px){.res{grid-template-columns:1fr;justify-items:center;text-align:center}.stats,.tabs{justify-content:center}.pr{grid-template-columns:1fr;gap:6px}.tfr{grid-template-columns:1fr}.bar .t{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+
+<style>
+.figs{display:grid;gap:8px;margin:0 0 14px}
+.figs img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:zoom-in}
+.figs.sol img{border-color:var(--ok)}
+.soltit{font-weight:800;margin:14px 0 8px}
+.self{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.self button{min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:800}
+.self button[aria-pressed=true].g{border-color:var(--ok);background:var(--ok);color:#fff}
+.self button[aria-pressed=true].h{border-color:var(--warn);background:var(--warn);color:#fff}
+.self button[aria-pressed=true].r{border-color:var(--bad);background:var(--bad);color:#fff}
+.donebtn[aria-pressed=true]{border-color:var(--ok)!important;background:var(--okbg)!important;color:var(--ok)!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:38px;min-width:58px;padding:4px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.chips button[aria-pressed=true]{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.tagline{font-size:13px;color:var(--mut);font-weight:700;margin:0 0 6px}
+.lb{position:fixed;inset:0;background:rgba(8,10,14,.85);z-index:30;display:grid;place-items:center;padding:12px;overflow:auto}
+.lb img{max-width:min(1100px,100%);height:auto;background:#fff;border-radius:8px}
+.lb button{position:fixed;top:10px;right:10px}
+.pend{background:var(--pri2);border:1.5px solid var(--warn);border-radius:12px;padding:10px 14px;margin-top:12px;font-weight:700}
+.filt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.filt select{width:100%;min-height:48px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px}
+.flds{display:grid;gap:8px;margin:4px 0 0}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px) auto;gap:10px;align-items:center;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.fl .lb2{font-weight:700}
+.fl input{min-height:44px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.fl .u{font-weight:800;min-width:2.5em;white-space:nowrap}
+.fl.right{border-color:var(--ok);background:var(--okbg)}.fl.wrong{border-color:var(--bad);background:var(--badbg)}
+.fl .cor{grid-column:1/-1;font-size:14px;font-weight:800;color:var(--ok)}
+.fl.wide{grid-template-columns:minmax(0,1fr) minmax(0,300px) auto}
+.fl.ft{grid-template-columns:1fr}.fl.ft textarea{width:100%;min-height:96px;padding:8px 10px;font:inherit;resize:vertical}
+@media(max-width:600px){.fl.wide{grid-template-columns:minmax(0,1fr) auto}.fl{grid-template-columns:minmax(0,1fr) auto}.fl .lb2{grid-column:1/-1}}
+.loading{padding:40px 0;text-align:center;color:var(--mut);font-weight:700}
+@media(max-width:600px){.filt{grid-template-columns:1fr}}
+.chips button.excl{border-style:dashed;border-color:var(--mut);color:var(--mut);background:var(--soft)}.chips button.excl .tn{text-decoration:line-through}
+.lock{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:16px}.lock .card{width:100%;max-width:420px;margin:0}
+</style>
+</head>
+<body>
+
+<div class="bar hide" id="bar"><div class="in">
+  <div class="t" id="bt"></div>
+  <span class="pill" id="bp"></span>
+  <span class="clock" id="clk"></span>
+  <button class="btn sm" id="sub">Beküldés</button>
+</div><div class="prog"><i id="pg"></i></div></div>
+
+<div class="wrap">
+
+<section id="start">
+  <div class="card cover">
+    <h1>Villamos feladatlap</h1>
+    <p class="lead">Gyakorló feladatlap a Szakma Sztár (SZKTV/OSZTV) területi előválogatóinak feladataiból, a hivatalos megoldókulcsokkal: Villanyszerelő (Épületvillamosság, Villamos készülék és berendezés, Villamos hálózat) és Erősáramú elektrotechnikus.</p>
+    <div class="meta" id="smeta"><span class="pill">Kérdésbank betöltése…</span></div>
+    <div id="resume"></div>
+    <div class="f"><label for="nm">Neved</label><input class="inp" id="nm" placeholder="pl. Kovács Bence" autocomplete="name"></div>
+    <div class="f"><span class="l">Szakma</span><div class="seg" id="o-sz"></div></div>
+    <div class="f"><span class="l">Feladattípus</span><div class="chips" id="o-ft"></div><p class="note" style="margin:6px 0 0">Több is kiválasztható. A nyitott feladatokat papíron oldod meg, és a hivatalos megoldás képe alapján te értékeled.</p></div>
+    <div class="f"><span class="l">Témakör</span><div class="chips" id="o-tm"></div><p class="note" style="margin:6px 0 0">Egy kattintás: ezt gyakorlom. Még egy kattintás: ezt kihagyom (✕, áthúzva). Harmadik kattintás: alaphelyzet. Egy feladat több témakörbe is tartozhat; ha bármelyik témája ki van hagyva, nem kerül a lapra.</p></div>
+    <div class="f"><span class="l">Mód</span><div class="seg" id="o-md"></div><p class="note" id="mdn"></p></div>
+    <div class="f"><span class="l">Feladatok száma</span><div class="seg" id="o-n"></div></div>
+    <div class="f"><span class="l">Időkorlát</span><div class="seg" id="o-t"></div></div>
+    <div class="f"><span class="l">Számítási feladatok</span><div class="seg" id="o-c"></div></div>
+    <div class="f"><button class="btn" id="go" disabled>Kitöltés megkezdése</button></div>
+  </div>
+  <footer>Források: SZKTV/OSZTV területi előválogató feladatsorok és megoldásaik, 2010–2026 (szakmasztar.hu). A helyes válaszok a hivatalos megoldókulcsokból származnak. A nyitott (rajzos, számolós) feladatoknál a hivatalos megoldás képe látható, ezeket a kitöltő maga értékeli. A haladásod ebben a böngészőben mentődik.</footer>
+</section>
+
+<section id="sheet" class="hide"></section>
+
+<section id="bank" class="hide">
+  <div class="card cover">
+    <h1>Kérdésbank – tanári nézet</h1>
+    <p class="lead">Az összes feladat a hivatalos megoldással, a beküldött eredményekben szereplő kóddal (pl. VSZ2024/16 = Villanyszerelő 2024, 16. feladat; ER = Erősáramú elektrotechnikus; a régi, modulos években pl. VSZ2015-MK/3 = modulon kívüli lap 3. feladata).</p>
+    <div class="filt f">
+      <div><label for="bq">Keresés kódra vagy szövegre</label><input class="inp" id="bq" placeholder="pl. ER2024/36 vagy hurokimpedancia"></div>
+      <div><label for="bsz">Szakma</label><select id="bsz"><option value="">Mindkettő</option><option value="v">Villanyszerelő</option><option value="e">Erősáramú</option></select></div>
+      <div><label for="by">Év</label><select id="by"><option value="">Minden év</option></select></div>
+    </div>
+    <p class="note" id="bcnt"></p>
+  </div>
+  <div id="blist"></div>
+  <div class="endc hide" id="bmore"><button class="btn sec">Továbbiak megjelenítése</button></div>
+</section>
+
+</div>
+
+<div class="dlg hide" id="dlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="dh">
+  <h2 id="dh">Beküldöd a feladatlapot?</h2>
+  <p id="dtx"></p>
+  <div class="row"><button class="btn sec" id="dno">Vissza a lapra</button><button class="btn" id="dyes">Beküldés</button></div>
+</div></div>
+<div class="lb hide" id="lb"><button class="btn sm" id="lbx">Bezárás ✕</button><img id="lbi" alt=""></div>
+
+<div class="lock hide" id="lock"><form class="card" id="lockf">
+  <h2 id="lockh" style="margin:0 0 8px">Villamos feladatlap</h2>
+  <p id="lockt" class="note"></p>
+  <input class="inp" type="password" id="lockp" autocomplete="current-password" aria-label="Jelszó" placeholder="Jelszó">
+  <p id="locke" class="note" style="color:var(--bad);min-height:1.5em;margin:8px 0" role="alert"></p>
+  <button class="btn" id="lockb" type="submit">Belépés</button>
+</form></div>
+<script>
+{
+// ---- Google Űrlap beküldés ----
+const FORM={
+ base:'https://docs.google.com/forms/d/e/1FAIpQLSfYOqQ9pb_pEuzDx1_6nnB2BGseQ70t64ioTOrFM95W_GDUCA/viewform',
+ f:{nev:'entry.1047693443',szakma:'entry.387432924',mod:'entry.1952821583',kezdes:'entry.331763304',bekuldes:'entry.1032978948',ido:'entry.526671996',pont:'entry.609263108',szazalek:'entry.526003917',jegy:'entry.1844823206',hibas:'entry.2083601283',feladatok:'entry.2090656210'}
+};
+// ---- jelszavas védelem: a kérdésbank AES-GCM-mel titkosítva van ----
+const LOCK={"salt": "V1aSPGi3XnnClHgL6GSGBA==", "iter": 600000, "s": "6ploKLjq1XNc9qYTZi0iMW/idjY7mYVUYDlirGzOCnYQjBQHhXyQEchZgrJPE83eZzq8/wHMaLlbuiyh", "t": "DD4PScxXDE0a8xchiCZorsGVn0SbyOqgh5jljctkiIW2pHTjySFwfCXC6vMCASpcCZqkrXi3pCuTSv0K"};
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),bu=a=>btoa(String.fromCharCode(...a));
+let KEY=null,ROLE='',unlock;const unlocked=new Promise(r=>unlock=r);
+const open_=(key,buf)=>crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
+async function useKey(raw,role){KEY=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);ROLE=role;try{sessionStorage.setItem('vf-k',JSON.stringify({k:bu(raw),r:role}))}catch(e){}unlock()}
+async function decJSON(path){const r=await fetch(path);if(!r.ok)throw new Error(r.status);const b=new Uint8Array(await r.arrayBuffer());return JSON.parse(new TextDecoder().decode(await open_(KEY,b)))}
+async function tryPw(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+ const w=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(LOCK.salt),iterations:LOCK.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ for(const role of ['t','s']){try{return{raw:new Uint8Array(await open_(w,ub(LOCK[role]))),role}}catch(e){}}return null}
+function showLock(teacher){$('lockt').textContent=teacher?'A tanári kérdésbankhoz a tanári jelszó kell.':'Add meg a tanártól kapott jelszót.';$('lockh').textContent=teacher?'Tanári nézet':'Villamos feladatlap';$('locke').textContent='';$('lockp').value='';$('lock').classList.remove('hide');$('lockp').focus()}
+const hideLock=()=>$('lock').classList.add('hide');
+const formReady=()=>FORM.base&&Object.entries(FORM.f).every(([k,v])=>k==='feladatok'||v);
+
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L='abcdefghij';
+const fmt=x=>(Math.round(x*100)/100).toString().replace('.',',');
+const r1=x=>Math.round(x*10)/10;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const snip=(q,n)=>{const s=q.q.replace(/\s+/g,' ');return s.length>n?s.slice(0,n-1).trimEnd()+'…':s};
+const slug=q=>q.code.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
+const dt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}. ${p(d.getHours())}:${p(d.getMinutes())}`};
+const szName=s=>s==='all'?'Mindkét szakma':s==='v'?'Villanyszerelő':'Erősáramú elektrotechnikus';
+// képek évenkénti csomagokból (packs/<VSZ|ER><év>.json): név -> data URI
+let curPk='';
+const imgs=(list,cls,alt)=>list&&list.length?`<div class="figs ${cls||''}">${list.map(f=>`<img data-pk="${esc(curPk)}" data-f="${esc(f)}" alt="${esc(alt||'')}" width="700" height="220" style="background:var(--soft)">`).join('')}</div>`:'';
+const PK={};
+function pack(k){if(!PK[k])PK[k]=decJSON('packs/'+encodeURIComponent(k)+'.enc').catch(()=>{delete PK[k];return {}});return PK[k]}
+function hydrate(root){for(const im of (root||document).querySelectorAll('img[data-f]:not([src])')){pack(im.dataset.pk).then(m=>{const u=m[im.dataset.f];if(u&&typeof u==='string'&&u.startsWith('data:image/')){im.removeAttribute('width');im.removeAttribute('height');im.style.background='';im.src=u}})}}
+new MutationObserver(()=>hydrate()).observe(document.body,{childList:true,subtree:true});
+
+let Q=[],QI={};
+// számolós feladat: minden válasz szám + mértékegység
+const NU=/^\s*[-+]?\d+(?:[.,]\d+)?\s*(?:[a-zA-ZΩ°%µμ²\/]{0,6})\.?\s*$/;
+function prep(q){if(q.t==='single'&&q.o.length>=3&&q.o.every(o=>NU.test(o))&&/(határozza meg|mekkora|számítsa|hány)/i.test(q.q)){const m=q.o[q.c[0]].match(/^\s*([-+]?\d+(?:[.,]\d+)?)\s*(.*?)\.?\s*$/);if(m){q.num=parseFloat(m[1].replace(',','.'));q.u=m[2]}}}
+
+// feladattípus és témakör (kulcsszavak alapján)
+const FT=[['elm','Elméleti kérdés'],['szam','Számolós'],['kep','Rajz vagy kép alapján'],['nyit','Nyitott (papíron)']];
+const TM=[
+ ['motor','Motorok',/(motor|szlip|aszinkron|forgórész|kalickás|kapocstábla|csillag-?delta|fordulatszám|nyomaték)/i],
+ ['traf','Transzformátorok',/(transzformátor|menetszám|rövidzárási feszültség|kapcsolási csoport|óraszám|Buchholz|\b[DY][yzd]n?\d{1,2}\b)/i],
+ ['gen','Generátorok, szinkrongépek',/(generátor|szinkrongép|szinkron gép|gerjeszt)/i],
+ ['szabv','Szabványok (MSZ, HD, EN)',/(MSZ|\bHD ?\d|\bEN ?\d|szabvány)/],
+ ['szab','Munkabiztonsági szabályok, FAM',/(1585|feszültség alatti|\bFAM\b|feszültségmentes|leválaszt|munkavégz|szakképzett|kioktatott|létra|munkabiztons|munkavédelm|védőeszköz|csoportba sorolt|munkát végző)/i],
+ ['elso','Elsősegély, áramütés',/(elsősegély|újraélesztés|légzés|mellkas|áramütött|áramütés|eszméletlen|sérült|baleset)/i],
+ ['ev','Érintésvédelem, hibavédelem',/(érintésvéd|hibavéd|nulláz|\bTN\b|TN-|\bTT\b|\bIT\b|védővezet|ÁVK|áram-?védő|érintési fesz|védelmi mód|érintésvédelmi osztály|egyenpotenciál|EPH|potenciálkiegy|kettős szigetel|II\. érintésvéd)/i],
+ ['fold','Földelés, villámvédelem, túlfeszültség',/(földel|villám|túlfeszültség|lépésfesz|potenciálvezérl|szétterjedési)/i],
+ ['kab','Kábelek, vezetékjelölések',/(kábel|H0[3-7]|NYY|NAYY|NYM|MBCu|érszigetel|köpeny|homokágy|vezeték jel)/i],
+ ['szer','Villanyszerelés, szerelvények',/(szerelvény|doboz|nyomvonal|védőcső|csatorn|dugaszoló|kapcsoló(?!csoport|dás|si)|süllyesztett|falon kívül|szerszám|kötés)/i],
+ ['mtz','Méretezés (keresztmetszet, feszültségesés)',/(keresztmetszet|feszültségesés|terhelhetőség|méretez)/i],
+ ['vedk','Túláramvédelem, kismegszakító, biztosító',/(kismegszakító|biztosító|olvadó|túláram|zárlat|szelektiv|kioldási|hőkioldó|\bg[LG]\b|\baM\b)/i],
+ ['vez','Vezérlések, mágneskapcsolók',/(mágneskapcsoló|vezérl|nyomógomb|öntartás|kontaktor|relé|reteszel)/i],
+ ['mero','Mérések, műszerek, mérőváltók',/(mér(?:és|ni|jük|t |ő)|műszer|áramváltó|feszültségváltó|wattmérő|lakatfogó|szigetelési ellenállás|hurokimpedancia)/i],
+ ['alap','Villamos alapismeretek',/(kisfeszültség|nagyfeszültség|törpefeszültség|mértékegys|ellenállás|Ohm|soros|párhuzamos|eredő|kondenzátor|induktiv|frekvencia|Kirchhoff|feszültségoszt|áramerősség)/i],
+ ['telj','Teljesítmény, energia, hatásfok',/(teljesítmény|energia|kWh|fogyasztás|hatásfok|cos ?φ)/i],
+ ['medd','Meddő teljesítmény, fázisjavítás',/(meddő|fázisjavít|kVAr|\bVAr\b|teljesítménytényez)/i],
+ ['halo','Hálózatok, csatlakozás, energiaellátás',/(hálózat|csatlakozó vezeték|csatlakozás|közcélú|447|fogyasztásmérő|mérőhely|szolgáltató|távvezeték|légvezeték|háromfázisú rendszer)/i],
+ ['elek','Elektronika, logikai áramkörök',/(dióda|tranzisztor|egyenirányít|logikai|kapuáramkör|NAND|NOR\b|igazságtábl|kombinációs|szűrő|határfrekvencia|erősítő|tirisztor)/i],
+ ['raj','Rajzjelek, kapcsolási rajzok',/(rajzjel|kapcsolási rajz|egyvonalas|működési rajz|rajzolja|nyomvonalrajz|működési-kapcsolási)/i],
+ ['vil','Világítástechnika',/(világít|lámpa|fényforrás|megvilágít|\bLED\b|fénycső|\blux\b)/i],
+ ['ip','Védettség (IP-kód)',/(\bIP ?\d|IPX|védettség)/i],
+ ['anyag','Anyagismeret (fémek, mágneses anyagok)',/(ferromágnes|mágnesez|sárgaréz|réz\b|alumínium|ötvözet|Bayer|szigetelőanyag|vezetőanyag|fém\b)/i],
+ ['tuz','Tűzvédelem',/(tűzveszély|tűzvéd|robbanásveszély|oltó)/i],
+ ['nap','Napelem, akkumulátor',/(napelem|inverter|akkumulátor|fotovolt|\bPV\b)/i]];
+function classify(q){const t=q.q+' '+(q.o||[]).join(' ');
+ q.ft=q.t==='open'?['nyit']:q.num!==undefined||/(határozza meg|mekkora|számítsa|számolja)/i.test(q.q)&&(q.o||[]).every(o=>/\d/.test(o))?['szam']:q.img&&q.img.length?['kep']:['elm'];
+ if(q.t==='open'&&/(határozza meg|mekkora|számítsa|számolja|számítással)/i.test(q.q))q.ft.push('szam');
+ if(q.t!=='open'&&q.img&&q.img.length&&!q.ft.includes('kep'))q.ft.push('kep');
+ q.tm=TM.filter(([k,,re])=>re&&re.test(t)).map(([k])=>k);if(!q.tm.length)q.tm=['egy']}
+TM.push(['egy','Egyéb',null]);
+let cfg=Object.assign({sz:'all',ft:[],tm:[],md:'lap',n:20,t:45,c:'beir',name:''},store.get('vf2-cfg')||{});
+if(!Array.isArray(cfg.ft))cfg.ft=[];if(!Array.isArray(cfg.tm))cfg.tm=[];if(!Array.isArray(cfg.tx))cfg.tx=[];
+const OPT={sz:[['all','Mindkettő'],['v','Villanyszerelő'],['e','Erősáramú elektrotechnikus']],md:[['lap','Feladatlap'],['tan','Önálló tanulás']],n:[[10,'10'],[20,'20'],[30,'30'],[50,'50'],[0,'Összes']],t:[[0,'Nincs'],[20,'20 perc'],[45,'45 perc'],[90,'90 perc'],[180,'180 perc']],c:[['beir','Eredmény beírása'],['val','Választás a lehetőségek közül']]};
+const MDN={lap:'Az egész lapot kitöltöd, a végén a Beküldés gombbal adod le. Az értékelés és a helyes megoldások beküldés után látszanak.',tan:'Minden feladatnál van Ellenőrzés gomb: rögtön látod, jó-e, és ha nem, mi a helyes megoldás.'};
+const TYN0={all:'',mc:'Csak a válaszlehetőséges feladatok – ezeket a lap automatikusan értékeli.',open:'Rajzolós, számolós, kiegészítős feladatok: papíron oldod meg, utána a hivatalos megoldás képe alapján te értékeled.'};
+const years0=()=>[...new Set(Q.filter(q=>cfg.sz==='all'||q.sz===cfg.sz).map(q=>q.y))].sort((a,b)=>b-a);
+const base=()=>Q.filter(q=>cfg.sz==='all'||q.sz===cfg.sz);
+const fOK=q=>!cfg.ft.length||q.ft.some(x=>cfg.ft.includes(x)),tOK=q=>(!cfg.tm.length||q.tm.some(x=>cfg.tm.includes(x)))&&!q.tm.some(x=>cfg.tx.includes(x));
+function pool(){return base().filter(q=>fOK(q)&&tOK(q))}
+// témakör: 1. kattintás = csak ezt, 2. = kihagyás, 3. = alaphelyzet
+function topicChips(){const el=$('o-tm');
+ el.innerHTML=`<button data-v="" aria-pressed="${!cfg.tm.length&&!cfg.tx.length}">Mind</button>`+TM.map(([k,t])=>{const x=cfg.tx.includes(k);return `<button data-v="${k}" class="${x?'excl':''}" aria-pressed="${cfg.tm.includes(k)}" ${x?`aria-label="${t}: kihagyva"`:''}>${x?'✕ ':''}<span class="tn">${t}</span> <span style="opacity:.6">(${base().filter(q=>q.tm.includes(k)&&fOK(q)).length})</span></button>`}).join('');
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  if(!v){cfg.tm=[];cfg.tx=[]}else if(cfg.tm.includes(v)){cfg.tm=cfg.tm.filter(x=>x!==v);cfg.tx=cfg.tx.concat(v)}else if(cfg.tx.includes(v))cfg.tx=cfg.tx.filter(x=>x!==v);else cfg.tm=cfg.tm.concat(v);
+  store.set('vf2-cfg',cfg);drawStart()}}
+function chips(id,list,key,countFn){const el=$(id);
+ el.innerHTML=`<button data-v="" aria-pressed="${!cfg[key].length}">Mind</button>`+list.map(([k,t])=>`<button data-v="${k}" aria-pressed="${cfg[key].includes(k)}">${t} <span style="opacity:.6">(${countFn(k)})</span></button>`).join('');
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;cfg[key]=!v?[]:cfg[key].includes(v)?cfg[key].filter(x=>x!==v):cfg[key].concat(v);store.set('vf2-cfg',cfg);drawStart()}}
+function drawStart(){
+ for(const k in OPT){$('o-'+k).innerHTML=OPT[k].map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(cfg[k])===String(v)}">${t}</button>`).join('');
+  $('o-'+k).onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg[k]=typeof OPT[k][0][0]==='number'?+b.dataset.v:b.dataset.v;store.set('vf2-cfg',cfg);drawStart()}}
+ chips('o-ft',FT,'ft',k=>base().filter(q=>q.ft.includes(k)&&tOK(q)).length);
+ topicChips();
+ $('mdn').textContent=MDN[cfg.md];
+ const p=pool(),n=cfg.n?Math.min(cfg.n,p.length):p.length,mc=p.filter(q=>q.t!=='open').length;
+ $('smeta').innerHTML=Q.length?`<span class="pill">${p.length} feladat a válogatásban</span><span class="pill">${mc} kattintós · ${p.length-mc} nyitott</span><span class="pill">${n} feladat a lapon</span><span class="pill">${cfg.t?cfg.t+' perc':'Nincs időkorlát'}</span>`:'<span class="pill">Kérdésbank betöltése…</span>';
+ $('go').disabled=!p.length;
+ const sv=store.get('vf2-run');
+ $('resume').innerHTML=sv&&!sv.done&&Q.length?`<div class="resume"><span><b>Félbehagyott kitöltés</b> – ${esc(sv.name||'Névtelen')}, ${sv.ids.length} feladat</span><span style="display:flex;gap:8px"><button class="btn sm sec" id="rdel">Elvetés</button><button class="btn sm" id="rgo">Folytatás</button></span></div>`:'';
+ if(sv&&!sv.done&&Q.length){$('rgo').onclick=()=>{R=sv;openSheet()};$('rdel').onclick=()=>{store.del('vf2-run');drawStart()}}
+}
+$('nm').value=cfg.name||'';
+$('nm').oninput=()=>{cfg.name=$('nm').value;store.set('vf2-cfg',cfg)};
+
+// ---- kitöltés ----
+let R=null,tmr=null;
+const T=()=>R.ids.map(i=>QI[i]).filter(Boolean);
+function newRun(){let p=shuf(pool());if(cfg.n)p=p.slice(0,cfg.n);
+ R={name:cfg.name.trim(),sz:cfg.sz,flt:[...cfg.ft.map(k=>FT.find(x=>x[0]===k)[1]),...cfg.tm.map(k=>TM.find(x=>x[0]===k)[1]),...cfg.tx.map(k=>'kihagyva: '+TM.find(x=>x[0]===k)[1])],md:cfg.md,c:cfg.c,lim:cfg.t*60,start:Date.now(),ids:p.map(q=>q.id),a:{},chk:{},self:{},done:false};
+ save();openSheet()}
+const save=()=>store.set('vf2-run',R);
+const isNum=q=>q.num!==undefined&&R.c==='beir';
+function answered(q){const a=R.a[q.id];if(q.t==='open'&&q.f){const o=a||{};return q.f.every((f,i)=>o[i]!=null&&String(o[i]).trim()!=='')}if(q.t==='open')return !!a||R.self[q.id]!=null;if(a==null)return false;if(isNum(q))return String(a).trim()!=='';return a.length>0}
+function parseN(s){s=String(s).replace(/\s/g,'').replace(',','.');const m=s.match(/^[-+]?\d*\.?\d+(e[-+]?\d+)?/i);return m?parseFloat(m[0]):NaN}
+const fv=v=>{const a=Math.abs(v);const s=a!==0&&a<0.1?String(+v.toPrecision(3)):String(Math.round(v*100)/100);return s.replace('.',',')};
+const fold=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^0-9a-z]+/g,' ').trim();
+function bComp(s){s=String(s).toUpperCase().replace(/^\s*F\s*=/,'').replace(/[·∙×&.]/g,'*').replace(/[|∨]/g,'+').replace(/[~¬]/g,'!').replace(/[’`´]/g,"'").replace(/\s+/g,'');
+ let i=0;const pk=()=>s[i];
+ function F(){let n;const c=pk();if(c==='!'){i++;const x=F();n=e=>!x(e)}else if(c==='('){i++;const x=E();if(pk()!==')')throw 0;i++;n=x}else if(/[A-D]/.test(c||'')){i++;n=e=>e[c]}else if(c==='0'||c==='1'){i++;const v=c==='1';n=()=>v}else throw 0;
+  while(pk()==="'"){i++;const x=n;n=e=>!x(e)}return n}
+ function T(){let n=F();for(;;){if(pk()==='*'){i++;const a=n,b=F();n=e=>a(e)&&b(e)}else if(/[A-D01!(]/.test(pk()||'')){const a=n,b=F();n=e=>a(e)&&b(e)}else return n}}
+ function E(){let n=T();while(pk()==='+'){i++;const a=n,b=T();n=e=>a(e)||b(e)}return n}
+ try{const r=E();return i===s.length&&s.length?r:null}catch(e){return null}}
+const isAuto=f=>f.k!=='t';
+const fAns=f=>f.k==='t'?(f.a||'lásd a hivatalos megoldást'):f.k==='k'||f.k==='b'?f.a:f.k==='n'?`${fv(f.v)} ${f.u||''}`.trim():f.k==='s'?f.v.map(z=>z.replace('.',',')).join(' '):String(f.v).split('|').join(' vagy ');
+const nrm=(s,cs)=>{s=String(s).normalize('NFC').replace(/[^0-9A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüűΩ]/g,'');return cs?s:s.toUpperCase()};
+function fieldOK(f,v){if(v==null||String(v).trim()==='')return false;
+ if(f.k==='n'){const x=parseN(v);if(isNaN(x))return false;const e=f.v,pc=f.u==='%'||/η|cos/.test(f.l);
+  const near=y=>Math.abs(Math.abs(y)-Math.abs(e))<=Math.max(Math.abs(e)*0.03,0.005)&&(e===0||e<0||y>0);
+  return near(x)||(pc&&(near(x/100)||near(x*100)))}
+ if(f.k==='t')return false;
+ if(f.k==='k'){try{return new RegExp(f.v).test(fold(v))}catch(e){return false}}
+ if(f.k==='b'){const a=bComp(v),r=bComp(f.v);if(!a||!r)return false;for(let m=0;m<16;m++){const e={A:!!(m&1),B:!!(m&2),C:!!(m&4),D:!!(m&8)};if(a(e)!==r(e))return false}return true}
+ if(f.k==='s'){const t=String(v).split(/[\s;]+/).filter(Boolean).map(z=>String(parseN(z)));const w=f.v.map(z=>String(parseFloat(z)));return t.length===w.length&&w.every(z=>t.includes(z))}
+ const cs=f.k==='L';return String(f.v).split('|').some(a=>{if(a.includes(',')){const A=a.split(',').map(z=>nrm(z,cs)).sort().join();const B=String(v).split(/[,;\s]+/).filter(Boolean).map(z=>nrm(z,cs)).sort().join();return A===B}return nrm(a,cs)===nrm(v,cs)})}
+const fScore=q=>{const a=R.a[q.id]||{};return q.f.reduce((s,f,i)=>s+(fieldOK(f,a[i])?f.p:0),0)};
+const needSelf=q=>q.t==='open'&&(!q.f||q.sp);
+function score(q){const a=R.a[q.id],p=q.p;
+ if(q.t==='open'&&q.f)return fScore(q)+(q.sp&&R.self[q.id]!=null?R.self[q.id]*q.sp:0);
+ if(q.t==='open')return R.self[q.id]!=null?R.self[q.id]*p:0;
+ if(a==null)return 0;
+ if(isNum(q)){const v=parseN(a);if(isNaN(v))return 0;const tol=Math.max(Math.abs(q.num)*0.02,0.005);return Math.abs(v-q.num)<=tol?p:0}
+ if(q.t==='single')return a.length===1&&q.c.includes(a[0])?p:0;
+ const h=a.filter(x=>q.c.includes(x)).length,w=a.length-h;return Math.max(0,(h-w)/q.c.length)*p}
+const pending=()=>T().filter(q=>needSelf(q)&&R.self[q.id]==null);
+function ansText(q){const a=R.a[q.id];
+ const st=()=>R.self[q.id]==null?'önért.: —':`önért.: ${R.self[q.id]===1?'sikerült':R.self[q.id]===0.5?'részben':'nem'}`;
+ if(q.t==='open'&&q.f){const o=a||{};const au=q.f.filter(isAuto);return (au.length?`${q.f.filter((f,i)=>isAuto(f)&&fieldOK(f,o[i])).length}/${au.length} mező jó`:'')+(q.sp?(au.length?' + ':'')+st():'')}
+ if(q.t==='open')return R.self[q.id]==null?'önért.: —':`önért.: ${R.self[q.id]===1?'sikerült':R.self[q.id]===0.5?'részben':'nem'}`;
+ if(a==null)return '—';if(isNum(q))return String(a).trim()?`${String(a).trim()} ${q.u||''}`.trim():'—';return a.length?a.map(i=>L[i]).join(','):'—'}
+function rightText(q,full){if(q.t==='open')return 'lásd a megoldás képét';
+ if(isNum(q)&&!full)return `${fmt(q.num)} ${q.u||''}`.trim();
+ return q.c.map(i=>full?`${L[i]}) ${q.o[i]}`:L[i]).join(full?'; ':',')}
+
+function openSheet(){$('start').classList.add('hide');$('bank').classList.add('hide');$('sheet').classList.remove('hide');$('bar').classList.remove('hide');
+ clearInterval(tmr);if(R.lim&&!R.done){tmr=setInterval(tick,1000);tick()}else $('clk').textContent='';
+ renderSheet();window.scrollTo(0,0)}
+function tick(){if(!R||R.done){clearInterval(tmr);return}const left=Math.max(0,R.lim-Math.floor((Date.now()-R.start)/1000));
+ $('clk').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;$('clk').classList.toggle('low',left<=120);if(left<=0)submit(true)}
+function head(){const t=T(),n=t.filter(answered).length,tot=t.reduce((s,q)=>s+q.p,0);
+ $('bt').innerHTML=`Villamos feladatlap<small>${esc(R.name||'Névtelen')} · ${R.md==='tan'?'Önálló tanulás':'Feladatlap'}</small>`;
+ $('bp').textContent=R.done?'Beküldve':`${n} / ${t.length} kész · ${tot} pont`;
+ $('pg').style.width=(R.done?100:n/t.length*100)+'%';$('sub').classList.toggle('hide',R.done)}
+
+const INS={single:'Válaszd ki a helyes választ!',multi:'Jelöld meg az összes helyes választ! A rossz jelölés pontlevonással jár.',num:'Számítsd ki, és írd be az eredményt! (Tizedesvessző és pont is jó, ±2% eltérés elfogadott.)',open:'Oldd meg papíron az eredeti feladatlap szerint, majd jelöld, hogy kész vagy.',openf:'Oldd meg, és írd be az eredményeket a mezőkbe! Tizedesvessző és pont is jó, ±3% eltérés elfogadott.'};
+function renderTask(q,k){curPk=q.pk;const rev=R.done||R.chk[q.id],a=R.a[q.id],sc=score(q),typ=isNum(q)?'num':q.t==='open'&&q.f?'openf':q.t;
+ const selfPend=needSelf(q)&&rev&&R.self[q.id]==null;
+ let ptsCls='',ptsTxt=`${q.p} pont`;if(rev&&!selfPend){ptsCls=sc>=q.p?'got':sc>0?'part':'zero';ptsTxt=`${fmt(r1(sc))} / ${q.p} pont`}
+ let body='';
+ if(typ==='openf'){const o=a||{};body=imgs(q.img,'',q.q)+`<div class="flds">${q.f.map((f,i)=>{const ok=fieldOK(f,o[i]),st=rev?(ok?'right':'wrong'):'';
+   if(f.k==='t')return `<div class="fl ft"><span class="lb2">${esc(f.l)}</span><textarea class="inp" rows="4" data-q="${q.id}" data-k="fld" data-i="${i}" ${rev?'disabled':''} aria-label="${esc(f.l)}">${esc(o[i]??'')}</textarea>${rev&&f.a?`<span class="cor">Hivatalos válasz: ${esc(f.a)}</span>`:''}</div>`;
+   return `<div class="fl ${st}${f.k==='k'||f.k==='b'?' wide':''}"><span class="lb2">${esc(f.l)}</span><input class="inp" ${f.k==='n'?'inputmode="decimal"':''} ${f.k==='b'?`placeholder="pl. (A+B)·C'"`:''} autocomplete="off" data-q="${q.id}" data-k="fld" data-i="${i}" value="${esc(o[i]??'')}" ${rev?'disabled':''} aria-label="${esc(f.l)}"><span class="u">${esc(f.u||'')}</span>${rev&&!ok?`<span class="cor">Helyes: ${esc(fAns(f))}</span>`:''}</div>`}).join('')}</div>`+(q.f.some(f=>f.k==='b')&&!rev?`<p class="note" style="margin:10px 0 0">Jelölés: VAGY = <b>+</b>, ÉS = <b>·</b> vagy <b>*</b> (el is hagyható), NEM = <b>'</b> a betű vagy zárójel után (pl. A', (A+B)') vagy <b>!</b> elé (!A). Bármely egyenértékű alak elfogadott.</p>`:'')+(q.sp&&!rev?`<p class="note" style="margin:10px 0 0">${q.f.some(f=>f.k==='t')?`A szöveges választ (${fmt(q.sp)} pont) beküldés után a hivatalos megoldással összevetve te értékeled.`:`A rajzos részt (${fmt(q.sp)} pont) papíron oldd meg – a hivatalos megoldás képe alapján te értékeled.`}</p>`:'')}
+ else if(typ==='open'){body=imgs(q.img,'',q.q)+(rev?'':`<div class="self"><button class="donebtn" data-q="${q.id}" data-k="done" aria-pressed="${!!a}">${a?'✓ Megoldottam':'Megoldottam papíron'}</button></div>`)}
+ else{body=imgs(q.img,'',q.q);
+  if(typ==='num'){const st=rev?(sc>=q.p?'right':'wrong'):'';body+=`<div class="nm ${st}"><input class="inp" inputmode="decimal" data-q="${q.id}" data-k="num" value="${esc(a??'')}" ${rev?'disabled':''} aria-label="Eredmény"><span class="u">${esc(q.u||'')}</span></div>`}
+  else{const sel=a||[];body+=`<div class="ch">${q.o.map((o,i)=>{let c='op'+(typ==='multi'?' sq':'')+(sel.includes(i)?' on':''),tg='';
+   if(rev){if(q.c.includes(i)&&sel.includes(i)){c+=' right';tg='✓ helyes'}else if(sel.includes(i)){c+=' wrong';tg='✗ rossz'}else if(q.c.includes(i)){c+=' miss';tg='helyes megoldás'}}
+   return `<button class="${c}" data-q="${q.id}" data-k="op" data-i="${i}" ${rev?'disabled':''}><span class="mk"></span><span>${L[i]}) ${esc(o)}</span>${tg?`<span class="tg">${tg}</span>`:''}</button>`}).join('')}</div>`}}
+ let sol='';
+ if(rev){
+  if(q.t==='open'){const v=R.self[q.id],fs=q.f?fScore(q):0;
+   const au=q.f?q.f.filter(isAuto):[];sol=(au.length?`<div class="sol ${fs>=q.f.reduce((s,f)=>s+f.p,0)-0.01?'':'bad'}"><b>A mezők eredménye: ${q.f.filter((f,i)=>isAuto(f)&&fieldOK(f,(a||{})[i])).length} / ${au.length} helyes (${fmt(r1(fs))} pont)</b></div>`:'')+`<p class="soltit">A hivatalos megoldás:</p>${imgs(q.sol,'sol','Megoldás')}${q.sol&&q.sol.length?'':'<p class="note">Ehhez a feladathoz nincs külön megoldásrész a kulcsban.</p>'}
+   `+(needSelf(q)?`<p style="margin:12px 0 0;font-weight:800">${!q.f?'Hogy sikerült?':q.f.some(f=>f.k==='t')?(au.length?'A szöveges rész – vesd össze a hivatalos megoldással!':'Vesd össze a válaszod a hivatalos megoldással! Hogy sikerült?'):'A rajzos rész'} (${fmt(q.sp||q.p)} pont)</p><div class="self">${[[1,'Sikerült','g'],[0.5,'Részben','h'],[0,'Nem sikerült','r']].map(([x,t,c])=>`<button class="${c}" data-q="${q.id}" data-k="self" data-v="${x}" aria-pressed="${v===x}">${t}</button>`).join('')}</div>`:'')}
+  else{const ok=sc>=q.p;const right=typ==='num'?`${fmt(q.num)} ${q.u||''}`:q.c.map(i=>`${L[i]}) ${q.o[i]}`).join('; ');
+   sol=`<div class="sol ${ok?'':'bad'}"><b>${ok?'Helyes megoldás!':sc>0?'Részben helyes.':'Nem jó megoldás.'}</b>${!ok?`<div>Helyes válasz: <b style="display:inline">${esc(right)}</b></div>`:''}${q.e?`<div class="ex">A megoldókulcsból: ${esc(q.e)}</div>`:''}${q.x?`<div class="ex">Magyarázat: ${esc(q.x)}</div>`:''}</div>`+(q.sol&&q.sol.length?`<p class="soltit">A megoldókulcs levezetése:</p>${imgs(q.sol,'sol','Megoldás')}`:'')}
+  sol+=`<div class="src"><span>${esc(q.s)}</span><span>${esc(q.code)}</span><span>hivatalos megoldókulcs</span></div>`}
+ const chkBtn=R.md==='tan'&&!rev?`<div class="acts"><button class="btn sm" data-q="${q.id}" data-k="chk">${q.t==='open'&&!q.f?'Megoldás megmutatása':'Ellenőrzés'}</button></div>`:'';
+ return `<article class="card task" id="f${k+1}"><div class="th"><span class="num"><b>${k+1}.</b> feladat</span><span class="pts ${ptsCls}">${ptsTxt}</span></div><p class="tagline">${esc(q.s)}</p>${q.t==='open'?'':`<p class="qq">${esc(q.q)}</p>`}<p class="ins">${typ==='openf'&&!q.f.some(f=>f.k==='n')?(q.f.every(f=>f.k==='t')?'Írd le a válaszodat, majd beküldés után vesd össze a hivatalos megoldással!':'Írd be a válaszaidat a mezőkbe! A szöveges válaszoknál a kulcsszó számít, a kis- és nagybetű, ékezet nem.'):INS[typ]}</p>${body}${sol}${chkBtn}</article>`}
+
+function sendBlock(t,got,tot,pct,g,mins,szn){
+ if(!formReady())return '';
+ const pend=pending().length;
+ const v={nev:R.name||'Névtelen',szakma:szn+(R.flt&&R.flt.length?` (${R.flt.join(', ')})`:''),mod:R.md==='tan'?'Önálló tanulás':'Feladatlap',kezdes:dt(R.start),bekuldes:dt(R.end)+(R.auto?' (lejárt az idő)':''),ido:String(mins),pont:`${fmt(got)} / ${tot}`+(pend?` (${pend} nyitott értékeletlen)`:''),szazalek:String(pct),jegy:`${g[0]} (${g[1]})`};
+ const bad=t.filter(q=>score(q)<q.p);
+ const line=(q,k,lv)=>{const s=score(q);return `${k+1}. ${q.code} ${s>=q.p?'✓':s>0?'~':'✗'} ${fmt(r1(s))}/${q.p}p`+(lv>=1?` – ${snip(q,45)}`:'')+(lv>=2?` | ${q.t==='open'?ansText(q):`válasz: ${ansText(q)} | helyes: ${rightText(q)}`}`:'')};
+ const mk=lv=>{v.feladatok=t.map((q,k)=>line(q,k,lv)).join('\n');v.hibas=bad.length?(lv>=0?bad.map(q=>`${q.code} – ${snip(q,lv>=1?55:30)}`).join('\n'):bad.map(q=>q.code).join(', ')):'nincs';return FORM.base+'?usp=pp_url&'+Object.keys(FORM.f).filter(k=>FORM.f[k]).map(k=>FORM.f[k]+'='+encodeURIComponent(v[k])).join('&')};
+ let url=mk(2);for(const lv of [1,0,-1])if(url.length>7000)url=mk(lv);
+ return `<div class="send"><div><b>${R.sent?'Az űrlapot megnyitottad.':'Küldd el az eredményed a tanárnak!'}</b><p class="note" style="margin:2px 0 0">${pend?`Előbb értékeld a ${pend} nyitott feladatot (lent), hogy a pontszámod teljes legyen. `:''}${R.sent?'Ha nem nyomtad meg ott a Küldés gombot, nyisd meg újra.':'A Google Űrlap új lapon nyílik meg, az adataid már ki vannak töltve – csak nyomd meg a Küldés gombot.'}</p></div><a class="btn ${R.sent?'sec':''}" id="sendl" href="${esc(url)}" target="_blank" rel="noopener">${R.sent?'Űrlap újra':'Eredmény elküldése'}</a></div>`}
+
+function resultCard(){const t=T(),tot=t.reduce((s,q)=>s+q.p,0),got=r1(t.reduce((s,q)=>s+score(q),0)),pct=tot?Math.round(got/tot*100):0;
+ const g=pct>=85?[5,'jeles']:pct>=70?[4,'jó']:pct>=55?[3,'közepes']:pct>=40?[2,'elégséges']:[1,'elégtelen'];
+ const col=g[0]>=4?'var(--ok)':g[0]>=2?'var(--warn)':'var(--bad)';
+ const ok=t.filter(q=>score(q)>=q.p).length,pt=t.filter(q=>{const s=score(q);return s>0&&s<q.p}).length,pend=pending().length;
+ const mins=Math.max(1,Math.round(((R.end||Date.now())-R.start)/60000)),szn=szName(R.sz);
+ return `<div class="card cover" id="rescard"><div class="res"><div class="ring" style="--p:${pct};--c:${col}"><div><div><strong>${pct}%</strong><br><span>${fmt(got)} / ${tot} pont</span></div></div></div>
+ <div><p class="note" style="margin:0">${esc(R.name||'Névtelen')} · ${szn}${R.flt&&R.flt.length?' · '+esc(R.flt.join(', ')):''}</p><p class="grade" style="color:${col}">Érdemjegy: ${g[0]} (${g[1]})</p>
+ <div class="stats"><span class="pill" style="color:var(--ok)">${ok} helyes</span><span class="pill" style="color:var(--warn)">${pt} részben</span><span class="pill" style="color:var(--bad)">${t.length-ok-pt-pend} hibás</span>${pend?`<span class="pill">${pend} értékelésre vár</span>`:''}<span class="pill">${mins} perc</span></div>
+ <div class="tabs"><button class="btn sm ${R.only?'sec':''}" data-k="all">Teljes lap</button><button class="btn sm ${R.only?'':'sec'}" data-k="bad">Csak a hibásak</button><button class="btn sm sec" data-k="new">Új feladatlap</button></div></div></div>
+ ${pend?`<div class="pend">${pend} nyitott feladatot neked kell értékelned: görgess le, nézd meg a hivatalos megoldást, és jelöld, hogy sikerült-e.</div>`:''}
+ ${sendBlock(t,got,tot,pct,g,mins,szn)}
+ <div class="dots">${t.map((q,k)=>{const s=score(q),pe=q.t==='open'&&R.self[q.id]==null;return `<a href="#f${k+1}" class="${pe?'':s>=q.p?'ok':s>0?'pt':''}" style="${pe?'background:var(--mut)':''}" aria-label="${k+1}. feladat">${k+1}</a>`}).join('')}</div>
+ <p class="note" style="margin:12px 0 0">Ponthatárok: 85% jeles, 70% jó, 55% közepes, 40% elégséges. A többválaszos feladatoknál a rossz jelölés pontot von le.</p></div>`}
+
+function renderSheet(){head();const t=T();
+ let h=R.done?resultCard():'';
+ h+=t.map((q,k)=>(R.done&&R.only&&score(q)>=q.p&&!(q.t==='open'&&R.self[q.id]==null))?'':renderTask(q,k)).join('');
+ if(!R.done)h+=`<div class="card endc"><p>${t.filter(answered).length} / ${t.length} feladatot töltöttél ki.</p><button class="btn" data-k="sub">Feladatlap beküldése</button></div>`;
+ $('sheet').innerHTML=h}
+function rerenderTask(id){const t=T(),k=R.ids.indexOf(id),el=$('f'+(k+1));if(!el)return;const tmp=document.createElement('div');tmp.innerHTML=renderTask(QI[id],k);el.replaceWith(tmp.firstChild);head();
+ if(R.done&&$('rescard')){const tmp2=document.createElement('div');tmp2.innerHTML=resultCard();$('rescard').replaceWith(tmp2.firstChild)}
+ const e=$('sheet').querySelector('.endc p');if(e)e.textContent=`${t.filter(answered).length} / ${t.length} feladatot töltöttél ki.`}
+
+$('sheet').addEventListener('click',e=>{const im=e.target.closest('.figs img');if(im){$('lbi').src=im.src;$('lb').classList.remove('hide');return}
+ const sl=e.target.closest('#sendl');if(sl){if(!R.sent){R.sent=1;save();setTimeout(()=>rerenderTask(R.ids[0]),300)}return}
+ const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k,id=+b.dataset.q,q=QI[id];
+ if(k==='sub')return ask();if(k==='all'){R.only=false;renderSheet();return}if(k==='bad'){R.only=true;renderSheet();return}if(k==='new'){store.del('vf2-run');R=null;showStart();return}
+ if(k==='self'){R.self[id]=+b.dataset.v;save();rerenderTask(id);return}
+ if(R.done)return;
+ if(k==='op'){const i=+b.dataset.i;let a=R.a[id]||[];a=q.t==='multi'?(a.includes(i)?a.filter(x=>x!==i):a.concat(i)):[i];R.a[id]=a}
+ else if(k==='done'){R.a[id]=R.a[id]?null:1}
+ else if(k==='chk'){R.chk[id]=1}
+ else return;
+ save();rerenderTask(id)});
+$('sheet').addEventListener('input',e=>{const s=e.target;if(!['num','fld'].includes(s.dataset.k)||R.done)return;const id=+s.dataset.q;if(s.dataset.k==='fld'){const o=Object.assign({},R.a[id]);o[+s.dataset.i]=s.value;R.a[id]=o}else R.a[id]=s.value;save();head();
+ const ep=$('sheet').querySelector('.endc p');if(ep)ep.textContent=`${T().filter(answered).length} / ${T().length} feladatot töltöttél ki.`});
+$('lb').onclick=e=>{if(e.target.id!=='lbi')$('lb').classList.add('hide')};
+
+function ask(){const t=T(),miss=t.filter(q=>!answered(q)).length;$('dtx').textContent=miss?`Még ${miss} feladat nincs kitöltve. Beküldés után a válaszokon már nem változtathatsz.`:'Minden feladatot kitöltöttél. Beküldés után a válaszokon már nem változtathatsz.';$('dlg').classList.remove('hide');$('dyes').focus()}
+$('sub').onclick=ask;$('dno').onclick=()=>$('dlg').classList.add('hide');
+$('dyes').onclick=()=>{$('dlg').classList.add('hide');submit()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('dlg').classList.add('hide');$('lb').classList.add('hide')}});
+function submit(auto){if(R.done)return;R.done=true;R.end=Date.now();R.auto=!!auto;clearInterval(tmr);save();$('clk').textContent='';renderSheet();window.scrollTo(0,0)}
+function showStart(){clearInterval(tmr);$('sheet').classList.add('hide');$('bar').classList.add('hide');$('bank').classList.add('hide');$('start').classList.remove('hide');drawStart();window.scrollTo(0,0)}
+$('go').onclick=()=>{if(!$('nm').value.trim()){$('nm').focus();$('nm').placeholder='Add meg a neved a kezdéshez';return}cfg.name=$('nm').value;store.set('vf2-cfg',cfg);newRun()};
+
+// ---- tanári kérdésbank: #kerdesbank, #kerdesbank-<kód> ----
+let bankShown=60;
+function bankRows(){const f=$('bq').value.trim().toLowerCase(),sz=$('bsz').value,y=$('by').value;
+ const base=Q.filter(q=>(!sz||q.sz===sz)&&(!y||String(q.y)===y));
+ const ex=base.filter(q=>q.code.toLowerCase()===f);if(ex.length)return ex;
+ return base.filter(q=>!f||(q.s+' '+q.q+' '+q.code+' '+(q.o||[]).join(' ')).toLowerCase().includes(f))}
+function renderBank(reset){if(reset)bankShown=60;const rows=bankRows();
+ $('blist').innerHTML=rows.slice(0,bankShown).map(q=>(curPk=q.pk,'')+`<article class="card"><div class="th"><span class="num"><b>${esc(q.code)}</b></span><span class="pts">${q.p} pont · ${q.t==='open'?'nyitott':q.t==='multi'?'több válasz':'egy válasz'}</span></div><p class="tagline">${esc(q.s)}</p>
+ ${q.t==='open'?imgs(q.img,'',q.q):`<p class="qq">${esc(q.q)}</p>${imgs(q.img,'',q.q)}<p class="note" style="margin:0 0 6px">${q.o.map((o,i)=>`${q.c.includes(i)?'<b style="color:var(--ok)">':''}${L[i]}) ${esc(o)}${q.c.includes(i)?' ✓</b>':''}`).join('<br>')}</p>`}
+ ${q.t==='open'?(q.f?`<div class="sol"><b>Beírandó eredmények:</b><div class="ex">${q.f.map(f=>`${esc(f.l)}: <b style="display:inline">${esc(fAns(f))}</b>`).join('<br>')}${q.sp?`<br>+ önértékelős rajzos/szöveges rész: ${fmt(q.sp)} pont`:''}</div></div>`:'')+`<p class="soltit">Hivatalos megoldás:</p>${imgs(q.sol,'sol','Megoldás')}`:`<div class="sol"><b>Helyes: ${esc(rightText(q,true))}</b>${q.e?`<div class="ex">A megoldókulcsból: ${esc(q.e)}</div>`:''}${q.x?`<div class="ex">Magyarázat: ${esc(q.x)}</div>`:''}</div>${q.sol&&q.sol.length?`<p class="soltit">A megoldókulcs levezetése:</p>${imgs(q.sol,'sol','Megoldás')}`:''}`}
+ <div class="src"><span>közvetlen link: #kerdesbank-${slug(q)}</span></div></article>`).join('')||'<p>Nincs találat.</p>';
+ $('bcnt').textContent=`${rows.length} feladat`+(rows.length>bankShown?`, ebből ${bankShown} látszik`:'');
+ $('bmore').classList.toggle('hide',rows.length<=bankShown)}
+$('bmore').onclick=()=>{bankShown+=60;renderBank()};
+$('blist').addEventListener('click',e=>{const im=e.target.closest('.figs img');if(im){$('lbi').src=im.src;$('lb').classList.remove('hide')}});
+for(const id of ['bq','bsz','by'])$(id).addEventListener(id==='bq'?'input':'change',()=>renderBank(true));
+function route(){const h=location.hash.slice(1),bank=h==='kerdesbank'||h.startsWith('kerdesbank-');
+ if(bank&&ROLE!=='t'){showLock(true);return}if(KEY)hideLock();
+ if(h.startsWith('kerdesbank-')){const s=h.slice(11),q=Q.find(x=>slug(x)===s);$('bq').value=q?q.code:s}
+ $('bank').classList.toggle('hide',!bank);
+ if(bank){$('start').classList.add('hide');$('sheet').classList.add('hide');$('bar').classList.add('hide');if(Q.length)renderBank(true)}
+ else if($('sheet').classList.contains('hide'))$('start').classList.remove('hide')}
+window.addEventListener('hashchange',route);
+$('lockf').addEventListener('submit',async e=>{e.preventDefault();$('lockb').disabled=true;$('locke').textContent='';const r=await tryPw($('lockp').value);$('lockb').disabled=false;
+ if(!r){$('locke').textContent='Hibás jelszó.';return}
+ if(location.hash.startsWith('#kerdesbank')&&r.role!=='t'){$('locke').textContent='Ez nem a tanári jelszó.';return}
+ await useKey(r.raw,r.role);hideLock();route()});
+
+drawStart();route();
+unlocked.then(()=>decJSON('data.enc')).then(d=>{
+ Q=d;for(const q of Q){prep(q);classify(q);QI[q.id]=q}
+ const ys=[...new Set(Q.map(q=>q.y))].sort((a,b)=>b-a);$('by').innerHTML='<option value="">Minden év</option>'+ys.map(y=>`<option>${y}</option>`).join('');
+ drawStart();route();
+}).catch(()=>{$('smeta').innerHTML='<span class="pill" style="color:var(--bad)">A kérdésbank nem tölthető be. Frissítsd az oldalt.</span>'});
+(async()=>{try{const s=JSON.parse(sessionStorage.getItem('vf-k'));if(s){await useKey(ub(s.k),s.r);route();return}}catch(e){}showLock(location.hash.startsWith('#kerdesbank'))})();
+}
+</script>
+</body>
+</html>
